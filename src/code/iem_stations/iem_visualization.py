@@ -54,8 +54,8 @@ fig, ax = plt.subplots(figsize=(10, 10))
 
 gdf_pixels_clipped.plot(ax=ax, facecolor='none', edgecolor='#1a5470', linewidth=0.6, alpha=0.75, zorder=1)
 iowa_outline.plot(ax=ax, color='#2d0954', linewidth=1.4, zorder=2)
-gdf_points.plot(ax=ax, color='#29af7f', marker='o', markersize=45,
-                edgecolor='white', linewidth=0.6, zorder=3, label='IEM stations')
+gdf_points.plot(ax=ax, color='black', marker='o', markersize=45,
+                edgecolor='white', linewidth=0.6, zorder=3, label='IEM stations') #'#29af7f'
 
 # ax.set_title("IEM Stations over SMAP Pixel Grid — Iowa", fontsize=14, fontweight='bold', pad=15)
 ax.set_axis_off()

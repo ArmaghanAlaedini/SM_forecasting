@@ -1,3 +1,30 @@
+# 01_smap_nc4_extract.r
+#
+# Copy the AM and PM soil moisture of every raw SMAP file (SPL3SMP_E, 9-km
+# EASE-Grid 2.0) into one CSV per file and pass:
+#     processed/smap_processed/am/csv/<raw file name>_am.csv
+#     processed/smap_processed/pm/csv/<raw file name>_pm.csv
+# These CSVs are the step between the raw NetCDF files and R: 03_detrend_check.r
+# reads them, and its RDS files go on to src/code/smap_gap_filling/03_full_smap_iem.py.
+#
+# Columns of every CSV
+#     source_file          raw file the values come from
+#     date_tag             YYYYMMDD from the file name
+#     pass                 am or pm
+#     lon, lat             pixel center, degrees
+#     soil_moisture        m3/m3
+#     retrieval_qual_flag  SMAP quality flag of that soil moisture value; see
+#                          am_flag_by_sm_variable in 00_config.r for the meaning
+#                          of its values
+#
+# Rules
+#     Fill values become NA. Soil moisture outside value_min to value_max
+#     (00_config.r) becomes NA. With drop_na = TRUE, rows without soil moisture
+#     or coordinates are not written, so a CSV holds only the pixels SMAP
+#     reported. Every pixel with a value is kept, whatever its quality flag.
+#
+# Run all files in parallel with 02_run_extract_parallel.r.
+
 if (!exists("cfg", inherits = FALSE) || !exists("smap_cfg", inherits = FALSE)) {
   find_project_root_bootstrap <- function(start = NULL) {
     if (is.null(start)) {
@@ -181,7 +208,27 @@ build_coord_frame <- function(sm_dims, lon, lat) {
   stop("Mixed lon/lat shapes are not supported. Both must be 1D or both must be 2D.")
 }
 
-extract_pass_df <- function(nc, sm_var, lon_var, lat_var, pass_label, source_file) {
+# Quality flag that belongs to the soil moisture variable sm_var, as a vector in
+# the same order as the soil moisture values. NA when the file has no such flag
+# (see am_flag_by_sm_variable in 00_config.r for what the values mean).
+read_quality_flag <- function(nc, sm_var, flag_by_sm_variable, available, n_values) {
+  flag_var <- if (sm_var %in% names(flag_by_sm_variable)) flag_by_sm_variable[[sm_var]] else NA_character_
+
+  if (is.na(flag_var) || !(flag_var %in% available)) {
+    return(rep(NA_integer_, n_values))
+  }
+
+  flag <- as.numeric(as.vector(drop(ncdf4::ncvar_get(nc, flag_var))))
+  flag <- replace_fill_values(flag, nc, flag_var)
+
+  if (length(flag) != n_values) {
+    stop("Flag '", flag_var, "' has ", length(flag), " values but '", sm_var, "' has ", n_values)
+  }
+
+  as.integer(flag)
+}
+
+extract_pass_df <- function(nc, sm_var, lon_var, lat_var, flag_by_sm_variable, available, pass_label, source_file) {
   sm_array <- drop(ncdf4::ncvar_get(nc, sm_var))
   sm_dims <- dim(sm_array)
 
@@ -203,6 +250,14 @@ extract_pass_df <- function(nc, sm_var, lon_var, lat_var, pass_label, source_fil
   )
   values[out_of_range] <- NA_real_
 
+  quality_flag <- read_quality_flag(
+    nc = nc,
+    sm_var = sm_var,
+    flag_by_sm_variable = flag_by_sm_variable,
+    available = available,
+    n_values = length(values)
+  )
+
   df <- data.frame(
     source_file = basename(source_file),
     date_tag = extract_date_tag(source_file),
@@ -210,6 +265,7 @@ extract_pass_df <- function(nc, sm_var, lon_var, lat_var, pass_label, source_fil
     lon = coords$lon,
     lat = coords$lat,
     soil_moisture = values,
+    retrieval_qual_flag = quality_flag,
     stringsAsFactors = FALSE
   )
 
@@ -312,6 +368,8 @@ process_one_nc4 <- function(nc_file) {
       sm_var = am_sm_var,
       lon_var = am_lon_var,
       lat_var = am_lat_var,
+      flag_by_sm_variable = smap_cfg$am_flag_by_sm_variable,
+      available = available,
       pass_label = "am",
       source_file = nc_file
     )
@@ -341,6 +399,8 @@ process_one_nc4 <- function(nc_file) {
       sm_var = pm_sm_var,
       lon_var = pm_lon_var,
       lat_var = pm_lat_var,
+      flag_by_sm_variable = smap_cfg$pm_flag_by_sm_variable,
+      available = available,
       pass_label = "pm",
       source_file = nc_file
     )

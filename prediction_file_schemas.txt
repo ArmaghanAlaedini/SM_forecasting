@@ -1,0 +1,78 @@
+================================================================================
+src/data/processed/smap_gap_filling/06_selected_methods_test/stacking/stacking_selected_test_predictions.csv
+================================================================================
+
+Columns:
+  split
+  holdout_mode
+  date
+  pass
+  smap_pixel_key
+  observed
+  x
+  y
+  method
+  prediction
+
+First three rows:
+split holdout_mode       date pass   smap_pixel_key  observed             x            y                    method  prediction
+ test  random_cell 2025-01-01   am -9057600_5030999  0.097161 -9.057600e+06 5.030999e+06 centroid_ordinary_kriging    0.112380
+ test  random_cell 2025-01-01   am -9057600_5030999  0.097161 -9.057600e+06 5.030999e+06                 hist_gbdt    0.092007
+ test  random_cell 2025-01-01   am -9057600_5030999  0.097161 -9.057600e+06 5.030999e+06 nearest_neighbor_same_day    0.111944
+
+================================================================================
+src/data/processed/smap_gap_filling/06_selected_methods_test/interpolation/interpolation_selected_test_predictions.csv
+================================================================================
+
+Columns:
+  row_id
+  split
+  holdout_mode
+  date
+  year
+  pass
+  file_id
+  source_file
+  smap_pixel_key
+  observed
+  x
+  y
+  method
+  prediction
+  kriging_variance
+  nearest_distance_m
+  prediction_status
+
+First three rows:
+ row_id split holdout_mode       date  year pass                              file_id                                                                                                                                          source_file   smap_pixel_key  observed             x            y                    method  prediction  kriging_variance  nearest_distance_m                        prediction_status
+    220  test  random_cell 2025-01-01  2025   am am/smap_iem_am_complete_20250101.csv /work/estherjo/alaedini/projects/gap-filling/src/data/processed/smap_gap_filling/03_full_smap_iem_data/am/complete/smap_iem_am_complete_20250101.csv -9057600_5030999  0.097161 -9.057600e+06 5.030999e+06 centroid_ordinary_kriging    0.112380          0.000085                 NaN                             ok_detrended
+    220  test  random_cell 2025-01-01  2025   am am/smap_iem_am_complete_20250101.csv /work/estherjo/alaedini/projects/gap-filling/src/data/processed/smap_gap_filling/03_full_smap_iem_data/am/complete/smap_iem_am_complete_20250101.csv -9057600_5030999  0.097161 -9.057600e+06 5.030999e+06 nearest_neighbor_same_day    0.111944               NaN         9008.046046                                       ok
+    220  test  random_cell 2025-01-01  2025   am am/smap_iem_am_complete_20250101.csv /work/estherjo/alaedini/projects/gap-filling/src/data/processed/smap_gap_filling/03_full_smap_iem_data/am/complete/smap_iem_am_complete_20250101.csv -9057600_5030999  0.097161 -9.057600e+06 5.030999e+06        regression_kriging    0.115687          0.000124                 NaN ok_trend=soil24vwc_pta;precip_pta;et_pta
+
+================================================================================
+src/data/processed/smap_gap_filling/06_selected_methods_test/ml/ml_selected_test_predictions.csv
+================================================================================
+
+Columns:
+  split
+  holdout_mode
+  date
+  year
+  pass
+  file_id
+  smap_pixel_key
+  observed
+  x
+  y
+  model
+  feature_group
+  n_features
+  features
+  prediction
+
+First three rows:
+split holdout_mode       date  year pass                              file_id   smap_pixel_key  observed             x            y         model          feature_group  n_features                                                                                                                                                                                                                                                                  features  prediction
+ test  random_cell 2025-01-01  2025   am am/smap_iem_am_complete_20250101.csv -9057600_5030999  0.097161 -9.057600e+06 5.030999e+06     hist_gbdt all_iem_spatiotemporal          25 precip_pta;rh_pta;speed_pta;gust_pta;et_pta;soil04tn_pta;soil04t_pta;soil04tx_pta;soil12tn_pta;soil12t_pta;soil12tx_pta;soil12vwc_pta;soil24tn_pta;soil24t_pta;soil24tx_pta;soil24vwc_pta;soil50tn_pta;soil50t_pta;soil50tx_pta;soil50vwc_pta;x;y;sin_doy;cos_doy;pass_pm    0.092007
+ test  random_cell 2025-01-01  2025   am am/smap_iem_am_complete_20250101.csv -9057600_5030999  0.097161 -9.057600e+06 5.030999e+06 random_forest all_iem_spatiotemporal          25 precip_pta;rh_pta;speed_pta;gust_pta;et_pta;soil04tn_pta;soil04t_pta;soil04tx_pta;soil12tn_pta;soil12t_pta;soil12tx_pta;soil12vwc_pta;soil24tn_pta;soil24t_pta;soil24tx_pta;soil24vwc_pta;soil50tn_pta;soil50t_pta;soil50tx_pta;soil50vwc_pta;x;y;sin_doy;cos_doy;pass_pm    0.127710
+ test  random_cell 2025-01-01  2025   am am/smap_iem_am_complete_20250101.csv -9057600_5030999  0.097161 -9.057600e+06 5.030999e+06       xgboost all_iem_spatiotemporal          25 precip_pta;rh_pta;speed_pta;gust_pta;et_pta;soil04tn_pta;soil04t_pta;soil04tx_pta;soil12tn_pta;soil12t_pta;soil12tx_pta;soil12vwc_pta;soil24tn_pta;soil24t_pta;soil24tx_pta;soil24vwc_pta;soil50tn_pta;soil50t_pta;soil50tx_pta;soil50vwc_pta;x;y;sin_doy;cos_doy;pass_pm    0.099843
+

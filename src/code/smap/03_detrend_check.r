@@ -1,3 +1,34 @@
+# 03_detrend_check.r
+#
+# Detrend the SMAP soil moisture of every retrieval and save it for kriging.
+# Reads the CSVs of 01_smap_nc4_extract.r and writes one RDS (an sf table of
+# square EASE-Grid 2.0 cells) per file and pass:
+#     processed/smap_detrended/am/rds/<raw file name>_am.rds
+#     processed/smap_detrended/pm/rds/<raw file name>_pm.rds
+# src/code/smap_gap_filling/03_full_smap_iem.py reads these files.
+#
+# For each retrieval
+#     1. Projects the pixel centers to EASE-Grid 2.0 meters (x, y).
+#     2. Fits soil_moisture ~ x + y + x^2 + y^2 + xy, simplifies it by backward
+#        selection (keeping at least x + y), and keeps it only when it is
+#        significant (p < 0.05 against the mean) and explains more than 1% of
+#        the variance. Otherwise the trend is the mean.
+#     3. Adds the columns
+#            trend_hat       trend value at the pixel
+#            resid           soil_moisture - trend_hat
+#            sm_for_kriging  resid when the trend was kept, soil_moisture otherwise
+#            trend_removed   TRUE when the trend was kept (trend_ind is the same as 0/1)
+#            p_trend, r2_trend   test of the trend for the whole retrieval
+#            pixel_id        row number inside this file
+#     Every column of the CSV is kept, including retrieval_qual_flag.
+#
+# Constraint: the trend uses every observed pixel of the retrieval. That is
+# right for filling the original gaps, where every observed pixel is a source.
+# When observed pixels are hidden as artificial gaps, the trend has to be fitted
+# again from the remaining pixels only, because this one has seen the hidden ones.
+#
+# Run (from the project root): Rscript src/code/smap/03_detrend_check.r 8
+
 source("src/code/smap/00_config.r")
 
 if (!requireNamespace("sf", quietly = TRUE)) {
@@ -137,6 +168,7 @@ process_one_detrend_file <- function(infile, overwrite = smap_cfg$overwrite) {
         x = numeric(0),
         y = numeric(0),
         soil_moisture = numeric(0),
+        retrieval_qual_flag = integer(0),
         trend_hat = numeric(0),
         resid = numeric(0),
         sm_for_kriging = numeric(0),
@@ -391,16 +423,19 @@ run_detrend_both_parallel <- function(cores = smap_cfg$parallel_cores,
   invisible(logs)
 }
 
-system.time(run_detrend_both_parallel(cores = 4, limit = 100, overwrite = TRUE))
-system.time(run_detrend_both_parallel(cores = 8, limit = 100, overwrite = TRUE))
-log4 <- run_detrend_both_parallel(cores = 4, limit = 100, overwrite = TRUE)
-table(log4$status)
+# Run both passes when the script is run directly, for example
+#     Rscript src/code/smap/03_detrend_check.r 8
+# (the number is the number of cores; without it smap_cfg$parallel_cores is used).
+# Nothing runs when the file is sourced, so its functions can be used one by one.
+if (sys.nframe() == 0L) {
+  args <- commandArgs(trailingOnly = TRUE)
+  cores <- if (length(args) >= 1L) as.integer(args[1]) else smap_cfg$parallel_cores
 
+  logs <- run_detrend_both_parallel(cores = cores)
+  print(table(logs$pass, logs$status))
 
-run_detrend_both_parallel(cores = 8)
-
-length(list.files(cfg$PROC_SMAP_AM_CSV, pattern = "\\.csv$"))
-length(list.files(cfg$DTRND_SMAP_AM_RDS, pattern = "\\.rds$"))
-
-length(list.files(cfg$PROC_SMAP_PM_CSV, pattern = "\\.csv$"))
-length(list.files(cfg$DTRND_SMAP_PM_RDS, pattern = "\\.rds$"))
+  message("AM: ", length(list.files(cfg$PROC_SMAP_AM_CSV, pattern = "\\.csv$")), " CSV files, ",
+          length(list.files(cfg$DTRND_SMAP_AM_RDS, pattern = "\\.rds$")), " RDS files")
+  message("PM: ", length(list.files(cfg$PROC_SMAP_PM_CSV, pattern = "\\.csv$")), " CSV files, ",
+          length(list.files(cfg$DTRND_SMAP_PM_RDS, pattern = "\\.rds$")), " RDS files")
+}
